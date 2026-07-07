@@ -83,10 +83,8 @@ npm run simulate
 
 Edita `src/lib/santiago-oriente.ts` para agregar puntos, cambiar comunas o ajustar el límite de velocidad.
 
-## Próximos pasos
+## Repositorio y despliegue
 
-- Mapa Leaflet con calles reales de Santiago
-- Integración TCP Milesight VMS
-- Alertas WhatsApp / Carabineros
-- Autenticación de operadores
-- PostgreSQL para producción
+- **GitHub:** https://github.com/josetomasmartinezg-hash/vialguard
+- **Producción:** https://vialguard.vercel.app
+- Cada `git push` a `main` despliega automáticamente en Vercel.
