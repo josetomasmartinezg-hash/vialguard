@@ -1,0 +1,184 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  plan      String     @default("enterprise")
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  users     User[]
+  incidents Incident[]
+}
+
+model User {
+  id               String       @id @default(cuid())
+  email            String       @unique
+  name             String
+  passwordHash     String
+  role             String
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  active           Boolean      @default(true)
+  lastLoginAt      DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  sessions         Session[]
+  auditLogs        AuditLog[]
+  assignedAlerts   Alert[]      @relation("AssignedAlerts")
+  assignedIncidents Incident[]  @relation("AssignedIncidents")
+
+  @@index([organizationId, role])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId])
+  @@index([entity, entityId])
+}
+
+model Incident {
+  id              String       @id @default(cuid())
+  code            String       @unique
+  title           String
+  description     String?
+  status          String       @default("abierto")
+  priority        String       @default("media")
+  plate           String?
+  normalizedPlate String?
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignedToId    String?
+  assignedTo      User?        @relation("AssignedIncidents", fields: [assignedToId], references: [id], onDelete: SetNull)
+  alerts          Alert[]
+  resolvedAt      DateTime?
+  resolvedBy      String?
+  metadata        String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([status, createdAt])
+  @@index([plate])
+  @@index([organizationId])
+}
+
+model Camera {
+  id          String      @id @default(cuid())
+  name        String
+  code        String      @unique
+  location    String
+  address     String?
+  latitude    Float
+  longitude   Float
+  model       String      @default("Milesight SP111")
+  status      String      @default("online")
+  zone        String
+  direction   String?
+  ipAddress   String?
+  deviceName  String?
+  lastSeenAt  DateTime?
+  createdAt   DateTime    @default(now())
+  events      AnprEvent[]
+  alerts      Alert[]
+
+  @@index([ipAddress])
+  @@index([deviceName])
+}
+
+model AnprEvent {
+  id              String   @id @default(cuid())
+  plate           String?
+  normalizedPlate String?
+  cameraId        String
+  camera          Camera   @relation(fields: [cameraId], references: [id], onDelete: Cascade)
+  capturedAt      DateTime @default(now())
+  vehicleType     String?
+  vehicleColor    String?
+  confidence      Float    @default(0)
+  direction       String?
+  speedKmh        Float?
+  hasPlate        Boolean  @default(true)
+  imageUrl        String?
+  lane            Int?
+  rawPayload      String?
+  alerts          Alert[]
+  createdAt       DateTime @default(now())
+
+  @@index([normalizedPlate, capturedAt])
+  @@index([cameraId, capturedAt])
+  @@index([capturedAt])
+}
+
+model WatchlistEntry {
+  id              String   @id @default(cuid())
+  plate           String
+  normalizedPlate String
+  type            String
+  reason          String
+  notes           String?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([normalizedPlate, active])
+}
+
+model Alert {
+  id           String     @id @default(cuid())
+  type         String
+  severity     String
+  title        String
+  message      String
+  plate        String?
+  status       String     @default("nueva")
+  cameraId     String?
+  camera       Camera?    @relation(fields: [cameraId], references: [id], onDelete: SetNull)
+  eventId      String?
+  event        AnprEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  assignedToId String?
+  assignedTo   User?      @relation("AssignedAlerts", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedAt   DateTime?
+  incidentId   String?
+  incident     Incident?  @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  slaDueAt     DateTime?
+  metadata     String?
+  resolvedAt   DateTime?
+  resolvedBy   String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([status, createdAt])
+  @@index([plate, createdAt])
+  @@index([type, createdAt])
+  @@index([assignedToId])
+  @@index([incidentId])
+}

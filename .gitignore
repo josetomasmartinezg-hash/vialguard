@@ -1,0 +1,12 @@
+node_modules
+.next
+.env
+*.db
+*.db-journal
+.DS_Store
+public/captures/
+*.pkg
+node-v*/
+.vercel
+.tools/
+tsconfig.tsbuildinfo

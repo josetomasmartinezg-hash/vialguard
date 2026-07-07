@@ -1,0 +1,5 @@
+{
+  "buildCommand": "node scripts/vercel-build.mjs && prisma generate && next build",
+  "framework": "nextjs",
+  "regions": ["gru1"]
+}
